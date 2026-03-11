@@ -1,0 +1,5 @@
+rootProject.name = 'bookstore'
+
+include 'bookstore-api'
+include 'bookstore-auth'
+include 'bookstore-apigateway'

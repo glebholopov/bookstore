@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  db-postgres:
+    image: postgres:17-alpine
+    container_name: bookstore-db
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_bookstore:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  bookstore-auth:
+    build:
+      context: .
+      dockerfile: bookstore-auth/Dockerfile
+    container_name: bookstore-auth
+    ports:
+      - "8081:8081"
+    depends_on:
+      db-postgres:
+        condition: service_healthy
+
+  bookstore-api:
+    build:
+      context: .
+      dockerfile: bookstore-api/Dockerfile
+    container_name: bookstore-api
+    ports:
+      - "8080:8080"
+    depends_on:
+      db-postgres:
+        condition: service_healthy
+
+  bookstore-gateway:
+    build:
+      context: .
+      dockerfile: bookstore-apigateway/Dockerfile
+    container_name: bookstore-apigateway
+    ports:
+      - "80:80"
+    depends_on:
+      - bookstore-auth
+      - bookstore-api
+
+volumes:
+  pgdata_bookstore:
